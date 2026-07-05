@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartSchedule — Classroom &amp; Timetable Manager</title>
+<style>
+  :root{
+    --bg:#F3F1EA;
+    --paper:#FFFFFF;
+    --ink:#1C2B39;
+    --ink-soft:#5B6B7A;
+    --line:#DCD7C9;
+    --accent:#1F6F5C;      /* chalkboard teal */
+    --accent-dark:#154F42;
+    --amber:#D69A1F;       /* marker amber */
+    --danger:#B3261E;
+    --danger-bg:#FBEAE8;
+    --success-bg:#E7F3EF;
+    --grid-line:#E4E0D4;
+    --radius:10px;
+    --shadow:0 1px 2px rgba(28,43,57,.06), 0 4px 14px rgba(28,43,57,.06);
+    --display: Georgia, 'Times New Roman', serif;
+    --body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background:var(--bg);
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 44px 44px;
+    color:var(--ink);
+    font-family:var(--body);
+    -webkit-font-smoothing:antialiased;
+  }
+  a{ color:inherit; }
+  button{ font-family:inherit; cursor:pointer; }
+  input,select{ font-family:inherit; }
+
+  /* ---------- Utility ---------- */
+  .hidden{ display:none !important; }
+  .card{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    padding:10px 18px; border-radius:8px; border:1px solid transparent;
+    font-size:14px; font-weight:600; letter-spacing:.2px; transition:.15s ease;
+  }
+  .btn-primary{ background:var(--accent); color:#fff; }
+  .btn-primary:hover{ background:var(--accent-dark); }
+  .btn-outline{ background:transparent; border-color:var(--line); color:var(--ink); }
+  .btn-outline:hover{ border-color:var(--accent); color:var(--accent); }
+  .btn-danger{ background:var(--danger-bg); color:var(--danger); border-color:#F1D3D0; }
+  .btn-danger:hover{ background:var(--danger); color:#fff; }
+  .btn-sm{ padding:6px 10px; font-size:12.5px; border-radius:6px; }
+  .field{ display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+  .field label{ font-size:12.5px; font-weight:700; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.5px; }
+  .field input, .field select{
+    padding:10px 12px; border:1px solid var(--line); border-radius:8px;
+    font-size:14.5px; background:#fff; color:var(--ink);
+  }
+  .field input:focus, .field select:focus{ outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent); }
+  .row{ display:flex; gap:12px; flex-wrap:wrap; }
+  .row > *{ flex:1; min-width:140px; }
+  .pill{ display:inline-block; padding:3px 10px; border-radius:99px; font-size:11.5px; font-weight:700; letter-spacing:.3px; }
+  .pill-ok{ background:var(--success-bg); color:var(--accent-dark); }
+  .pill-warn{ background:#FDF3E3; color:#8A6412; }
+  .pill-bad{ background:var(--danger-bg); color:var(--danger); }
+  .eyebrow{ font-family:var(--mono); font-size:11.5px; letter-spacing:1.5px; text-transform:uppercase; color:var(--accent); }
+  ::selection{ background:var(--amber); color:#1C2B39; }
+  :focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  table{ border-collapse:collapse; width:100%; }
+  th,td{ text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); font-size:13.5px; }
+  th{ font-size:11.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--ink-soft); }
+  .empty{ text-align:center; padding:30px 10px; color:var(--ink-soft); font-size:14px; }
+  .toast{
+    position:fixed; bottom:22px; right:22px; background:var(--ink); color:#fff;
+    padding:12px 18px; border-radius:8px; font-size:13.5px; box-shadow:var(--shadow);
+    opacity:0; transform:translateY(8px); transition:.25s ease; z-index:999; max-width:320px;
+  }
+  .toast.show{ opacity:1; transform:translateY(0); }
+  .toast.err{ background:var(--danger); }
+
+  /* ---------- Login ---------- */
+  #page-login{
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .login-wrap{ display:flex; width:100%; max-width:920px; border-radius:16px; overflow:hidden; box-shadow:var(--shadow); }
+  .login-brand{
+    flex:1.1; background:linear-gradient(160deg, var(--accent-dark), var(--accent) 70%);
+    color:#fff; padding:44px 38px; display:flex; flex-direction:column; justify-content:space-between;
+    position:relative; min-height:480px;
+  }
+  .login-brand h1{ font-family:var(--display); font-size:32px; margin:18px 0 8px; line-height:1.15; }
+  .login-brand p{ font-size:14px; color:#DDEFE8; line-height:1.6; max-width:320px; }
+  .brand-grid{
+    position:absolute; inset:0; opacity:.15;
+    background-image:linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg,#fff 1px, transparent 1px);
+    background-size:28px 28px;
+  }
+  .mark{ font-family:var(--mono); font-size:12px; letter-spacing:2px; text-transform:uppercase; opacity:.85; }
+  .login-form{ flex:1; background:#fff; padding:44px 38px; }
+  .login-form h2{ font-family:var(--display); font-size:24px; margin:0 0 4px; }
+  .login-form .sub{ font-size:13px; color:var(--ink-soft); margin-bottom:24px; }
+  .switcher{ margin-top:16px; font-size:13px; color:var(--ink-soft); text-align:center; }
+  .switcher button{ background:none; border:none; color:var(--accent); font-weight:700; padding:0; }
+
+  /* ---------- App shell ---------- */
+  #app{ display:flex; min-height:100vh; }
+  .sidebar{
+    width:230px; flex-shrink:0; background:var(--ink); color:#fff; padding:22px 16px;
+    display:flex; flex-direction:column; gap:4px; position:sticky; top:0; height:100vh;
+  }
+  .sidebar .brandmark{ font-family:var(--display); font-size:20px; padding:6px 10px 18px; }
+  .sidebar .brandmark span{ color:var(--amber); }
+  .nav-item{
+    display:flex; align-items:center; gap:10px; padding:11px 12px; border-radius:8px;
+    color:#C9D3D8; font-size:14px; font-weight:600; background:none; border:none; text-align:left; width:100%;
+  }
+  .nav-item:hover{ background:rgba(255,255,255,.06); color:#fff; }
+  .nav-item.active{ background:var(--accent); color:#fff; }
+  .nav-spacer{ flex:1; }
+  .userbox{ padding:12px 10px; border-top:1px solid rgba(255,255,255,.12); font-size:12.5px; color:#9FB0B8; }
+  .userbox b{ color:#fff; display:block; font-size:13.5px; margin-bottom:6px; }
+  .main{ flex:1; padding:30px 36px; max-width:1200px; }
+  .page-head{ display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:22px; flex-wrap:wrap; gap:12px; }
+  .page-head h2{ font-family:var(--display); font-size:26px; margin:2px 0 0; }
+
+  /* ---------- Dashboard ---------- */
+  .stat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+  .stat-card{ padding:18px 20px; }
+  .stat-card .eyebrow{ display:block; margin-bottom:8px; }
+  .stat-card .num{ font-family:var(--display); font-size:30px; }
+  .stat-card .lbl{ font-size:12.5px; color:var(--ink-soft); margin-top:2px; }
+  .dash-grid{ display:grid; grid-template-columns:1.3fr 1fr; gap:18px; align-items:start; }
+  .panel{ padding:20px 22px; margin-bottom:18px; }
+  .panel h3{ font-family:var(--display); font-size:17px; margin:0 0 14px; display:flex; align-items:center; gap:8px; }
+  .today-item{ display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .today-item:last-child{ border-bottom:none; }
+  .time-chip{ font-family:var(--mono); font-size:11.5px; background:var(--bg); border:1px solid var(--line); padding:4px 8px; border-radius:6px; white-space:nowrap; }
+  .subject-dot{ width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+
+  /* ---------- Timetable grid ---------- */
+  .tt-wrap{ overflow-x:auto; }
+  .tt-grid{ border-collapse:separate; border-spacing:0; min-width:760px; }
+  .tt-grid th{ background:var(--paper); position:sticky; top:0; }
+  .tt-grid th, .tt-grid td{ border:1px solid var(--grid-line); padding:0; vertical-align:top; }
+  .tt-grid th{ padding:9px 6px; font-size:11px; text-align:center; }
+  .tt-time{ font-family:var(--mono); font-size:11px; color:var(--ink-soft); padding:8px 8px; white-space:nowrap; background:#FAF9F5; }
+  .tt-cell{ min-width:110px; height:64px; padding:4px !important; position:relative; }
+  .tt-block{
+    height:100%; border-radius:6px; padding:6px 7px; font-size:11.5px; line-height:1.35;
+    color:#fff; display:flex; flex-direction:column; justify-content:center; position:relative;
+  }
+  .tt-block b{ display:block; font-size:12px; }
+  .tt-block .rm{ opacity:.85; font-size:10.5px; }
+  .tt-block .del{
+    position:absolute; top:2px; right:4px; background:rgba(0,0,0,.25); border:none; color:#fff;
+    width:16px; height:16px; border-radius:50%; font-size:10px; line-height:1; display:none;
+  }
+  .tt-block:hover .del{ display:block; }
+  .tt-cell.free-hl{ background:var(--success-bg); }
+
+  /* ---------- Forms in cards ---------- */
+  .two-col{ display:grid; grid-template-columns:360px 1fr; gap:20px; align-items:start; }
+  .swatches{ display:flex; gap:6px; flex-wrap:wrap; }
+  .swatch{ width:22px; height:22px; border-radius:5px; border:2px solid transparent; cursor:pointer; }
+  .swatch.sel{ border-color:var(--ink); }
+  .roster-row{ display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--line); }
+  .roster-row:last-child{ border-bottom:none; }
+  .mark-btns{ display:flex; gap:6px; }
+  .mark-btn{ padding:6px 12px; border-radius:6px; border:1px solid var(--line); background:#fff; font-size:12.5px; font-weight:700; }
+  .mark-btn.present.sel{ background:var(--success-bg); border-color:var(--accent); color:var(--accent-dark); }
+  .mark-btn.absent.sel{ background:var(--danger-bg); border-color:var(--danger); color:var(--danger); }
+  .attn-bar{ background:var(--bg); border-radius:99px; height:6px; overflow:hidden; width:70px; }
+  .attn-bar > i{ display:block; height:100%; background:var(--accent); }
+
+  @media (max-width: 900px){
+    .stat-grid{ grid-template-columns:repeat(2,1fr); }
+    .dash-grid{ grid-template-columns:1fr; }
+    .two-col{ grid-template-columns:1fr; }
+    .sidebar{ width:76px; }
+    .sidebar .label{ display:none; }
+    .userbox b{ display:none; }
+    .login-brand{ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN PAGE ============ -->
+<div id="page-login">
+  <div class="login-wrap">
+    <div class="login-brand">
+      <div class="brand-grid"></div>
+      <div style="position:relative;">
+        <span class="mark">Period 01 / Monday</span>
+        <h1>Smart<span style="color:var(--amber);">Schedule</span></h1>
+        <p>One board for rosters, class timings, and who showed up. Built for a single classroom that wants zero paperwork.</p>
+      </div>
+      <div style="position:relative; font-size:12.5px; color:#CBE6DC;">Attendance · Timetable · Conflict-free scheduling</div>
+    </div>
+    <div class="login-form">
+      <div id="form-login">
+        <h2>Welcome back</h2>
+        <div class="sub">Sign in to open your dashboard.</div>
+        <div class="field"><label>Username</label><input id="li-user" type="text" autocomplete="username" placeholder="e.g. admin"></div>
+        <div class="field"><label>Password</label><input id="li-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+        <button class="btn btn-primary" style="width:100%;" onclick="doLogin()">Sign in</button>
+        <div class="switcher">No account yet? <button onclick="showSignup()">Create one</button></div>
+      </div>
+      <div id="form-signup" class="hidden">
+        <h2>Create your account</h2>
+        <div class="sub">This becomes the account that manages SmartSchedule.</div>
+        <div class="field"><label>Full name</label><input id="su-name" type="text" placeholder="e.g. Mrs. Kavitha R"></div>
+        <div class="field"><label>Username</label><input id="su-user" type="text" placeholder="Choose a username"></div>
+        <div class="field"><label>Password</label><input id="su-pass" type="password" placeholder="Choose a password"></div>
+        <button class="btn btn-primary" style="width:100%;" onclick="doSignup()">Create account &amp; sign in</button>
+        <div class="switcher">Already have an account? <button onclick="showLogin()">Sign in</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP SHELL ============ -->
+<div id="app" class="hidden">
+  <div class="sidebar">
+    <div class="brandmark">Smart<span>Schedule</span></div>
+    <button class="nav-item active" data-page="dashboard" onclick="goPage('dashboard')">📊 <span class="label">Dashboard</span></button>
+    <button class="nav-item" data-page="attendance" onclick="goPage('attendance')">✅ <span class="label">Attendance</span></button>
+    <button class="nav-item" data-page="timetable" onclick="goPage('timetable')">🗓️ <span class="label">Timetable</span></button>
+    <button class="nav-item" data-page="students" onclick="goPage('students')">👥 <span class="label">Students</span></button>
+    <button class="nav-item" data-page="subjects" onclick="goPage('subjects')">📘 <span class="label">Subjects</span></button>
+    <div class="nav-spacer"></div>
+    <div class="userbox">
+      <b id="sb-username">—</b>
+      <button class="btn btn-outline btn-sm" style="width:100%; color:#fff; border-color:rgba(255,255,255,.25);" onclick="doLogout()">Log out</button>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- ---- DASHBOARD ---- -->
+    <div id="page-dashboard" class="page">
+      <div class="page-head">
+        <div><span class="eyebrow" id="dash-date"></span><h2>Dashboard</h2></div>
+      </div>
+      <div class="stat-grid">
+        <div class="card stat-card"><span class="eyebrow">Students</span><div class="num" id="st-students">0</div><div class="lbl">enrolled</div></div>
+        <div class="card stat-card"><span class="eyebrow">Subjects</span><div class="num" id="st-subjects">0</div><div class="lbl">on the books</div></div>
+        <div class="card stat-card"><span class="eyebrow">Classes today</span><div class="num" id="st-today">0</div><div class="lbl" id="st-today-lbl">scheduled</div></div>
+        <div class="card stat-card"><span class="eyebrow">Avg attendance</span><div class="num" id="st-attn">—</div><div class="lbl">across all subjects</div></div>
+      </div>
+      <div class="dash-grid">
+        <div>
+          <div class="card panel">
+            <h3>Today's schedule</h3>
+            <div id="today-list"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card panel">
+            <h3>⚠️ Attendance below 75%</h3>
+            <div id="low-attn-list"></div>
+          </div>
+          <div class="card panel">
+            <h3>Quick actions</h3>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <button class="btn btn-outline" onclick="goPage('attendance')">Take attendance</button>
+              <button class="btn btn-outline" onclick="goPage('timetable')">Add a class period</button>
+              <button class="btn btn-outline" onclick="goPage('students')">Add a student</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---- ATTENDANCE ---- -->
+    <div id="page-attendance" class="page hidden">
+      <div class="page-head"><div><span class="eyebrow">Mark &amp; review</span><h2>Attendance</h2></div></div>
+      <div class="two-col">
+        <div class="card panel">
+          <h3>Take attendance</h3>
+          <div class="field"><label>Date</label><input type="date" id="attn-date" onchange="renderAttendancePeriods()"></div>
+          <div class="field"><label>Period (today's timetable)</label><select id="attn-period" onchange="renderRoster()"></select></div>
+          <div id="attn-meta" style="font-size:12.5px; color:var(--ink-soft); margin-bottom:6px;"></div>
+        </div>
+        <div class="card panel">
+          <h3>Roster</h3>
+          <div id="roster-list"><div class="empty">Pick a date and period to load the roster.</div></div>
+          <button class="btn btn-primary" style="margin-top:12px;" onclick="saveAttendance()">Save attendance</button>
+        </div>
+      </div>
+      <div class="card panel">
+        <h3>Attendance history</h3>
+        <table>
+          <thead><tr><th>Date</th><th>Day</th><th>Subject</th><th>Present</th><th>Absent</th><th>%</th><th></th></tr></thead>
+          <tbody id="attn-history"></tbody>
+        </table>
+        <div id="attn-history-empty" class="empty hidden">No attendance recorded yet.</div>
+      </div>
+    </div>
+
+    <!-- ---- TIMETABLE ---- -->
+    <div id="page-timetable" class="page hidden">
+      <div class="page-head"><div><span class="eyebrow">Weekly grid</span><h2>Timetable scheduler</h2></div></div>
+      <div class="two-col">
+        <div class="card panel">
+          <h3>Add a period</h3>
+          <div class="field"><label>Subject</label>
+            <select id="tt-subject"></select>
+          </div>
+          <div class="row">
+            <div class="field"><label>Day</label>
+              <select id="tt-day">
+                <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+                <option>Thursday</option><option>Friday</option><option>Saturday</option>
+              </select>
+            </div>
+            <div class="field"><label>Slot</label><select id="tt-slot"></select></div>
+          </div>
+          <div class="field"><label>Room</label><input id="tt-room" type="text" placeholder="e.g. Room 204"></div>
+          <button class="btn btn-primary" style="width:100%;" onclick="addTimetableEntry()">Add to timetable</button>
+          <p id="tt-conflict" class="hidden" style="color:var(--danger); font-size:12.5px; margin-top:10px;"></p>
+
+          <h3 style="margin-top:24px;">Find a free slot</h3>
+          <div class="field"><label>For teacher</label><select id="ff-teacher" onchange="highlightFreeSlots()"></select></div>
+          <p style="font-size:12px; color:var(--ink-soft);">Free slots for the selected teacher are highlighted green on the grid.</p>
+        </div>
+        <div class="card panel">
+          <h3>Weekly grid</h3>
+          <div class="tt-wrap">
+            <table class="tt-grid" id="tt-grid"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---- STUDENTS ---- -->
+    <div id="page-students" class="page hidden">
+      <div class="page-head"><div><span class="eyebrow">Roster</span><h2>Students</h2></div></div>
+      <div class="two-col">
+        <div class="card panel">
+          <h3>Add student</h3>
+          <div class="field"><label>Full name</label><input id="stu-name" type="text" placeholder="e.g. Arjun Kumar"></div>
+          <div class="field"><label>Roll no.</label><input id="stu-roll" type="text" placeholder="e.g. 21"></div>
+          <button class="btn btn-primary" style="width:100%;" onclick="addStudent()">Add student</button>
+        </div>
+        <div class="card panel">
+          <h3>Roster (<span id="stu-count">0</span>)</h3>
+          <table>
+            <thead><tr><th>Roll</th><th>Name</th><th>Overall attendance</th><th></th></tr></thead>
+            <tbody id="stu-table"></tbody>
+          </table>
+          <div id="stu-empty" class="empty hidden">No students added yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---- SUBJECTS ---- -->
+    <div id="page-subjects" class="page hidden">
+      <div class="page-head"><div><span class="eyebrow">Curriculum</span><h2>Subjects</h2></div></div>
+      <div class="two-col">
+        <div class="card panel">
+          <h3>Add subject</h3>
+          <div class="field"><label>Subject name</label><input id="sub-name" type="text" placeholder="e.g. Physics"></div>
+          <div class="field"><label>Teacher</label><input id="sub-teacher" type="text" placeholder="e.g. Mr. Ramesh"></div>
+          <div class="field"><label>Color</label>
+            <div class="swatches" id="sub-swatches"></div>
+          </div>
+          <button class="btn btn-primary" style="width:100%;" onclick="addSubject()">Add subject</button>
+        </div>
+        <div class="card panel">
+          <h3>Subject list</h3>
+          <table>
+            <thead><tr><th></th><th>Subject</th><th>Teacher</th><th></th></tr></thead>
+            <tbody id="sub-table"></tbody>
+          </table>
+          <div id="sub-empty" class="empty hidden">No subjects added yet.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   SmartSchedule — single-file app. All data in localStorage.
+   ========================================================= */
+const DB_KEY = 'smartschedule_db_v1';
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const SLOTS = [
+  {id:'p1', label:'08:00 – 08:50'},
+  {id:'p2', label:'08:50 – 09:40'},
+  {id:'p3', label:'09:40 – 10:30'},
+  {id:'brk', label:'10:30 – 10:50', isBreak:true},
+  {id:'p4', label:'10:50 – 11:40'},
+  {id:'p5', label:'11:40 – 12:30'},
+  {id:'lun', label:'12:30 – 13:30', isBreak:true},
+  {id:'p6', label:'13:30 – 14:20'},
+  {id:'p7', label:'14:20 – 15:10'}
+];
+const COLORS = ['#1F6F5C','#B3541F','#3A5A9B','#8A4B9B','#B3261E','#1F7A93','#8A6412','#4A6741'];
+
+const emptyDB = ()=>({ account:null, students:[], subjects:[], timetable:[], attendance:[] });
+
+function loadDB(){
+  try{
+    const raw = localStorage.getItem(DB_KEY);
+    return raw ? JSON.parse(raw) : emptyDB();
+  }catch(e){ return emptyDB(); }
+}
+function saveDB(){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+let db = loadDB();
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function toast(msg, isErr){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr?' err':'');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(()=> t.className='toast', 2200);
+}
+
+/* ---------------- AUTH ---------------- */
+function showSignup(){
+  document.getElementById('form-login').classList.add('hidden');
+  document.getElementById('form-signup').classList.remove('hidden');
+}
+function showLogin(){
+  document.getElementById('form-signup').classList.add('hidden');
+  document.getElementById('form-login').classList.remove('hidden');
+}
+function doSignup(){
+  const name = document.getElementById('su-name').value.trim();
+  const user = document.getElementById('su-user').value.trim();
+  const pass = document.getElementById('su-pass').value;
+  if(!name || !user || !pass){ toast('Fill in all fields.', true); return; }
+  db.account = { name, user, pass };
+  saveDB();
+  toast('Account created. Welcome!');
+  enterApp();
+}
+function doLogin(){
+  const user = document.getElementById('li-user').value.trim();
+  const pass = document.getElementById('li-pass').value;
+  if(!db.account){ toast('No account yet — create one first.', true); showSignup(); return; }
+  if(db.account.user === user && db.account.pass === pass){
+    enterApp();
+  } else {
+    toast('Incorrect username or password.', true);
+  }
+}
+function doLogout(){
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('page-login').classList.remove('hidden');
+  document.getElementById('li-pass').value='';
+  showLogin();
+}
+function enterApp(){
+  document.getElementById('page-login').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('sb-username').textContent = db.account.name || db.account.user;
+  initUI();
+  goPage('dashboard');
+}
+
+/* ---------------- NAV ---------------- */
+function goPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  document.getElementById('page-'+name).classList.remove('hidden');
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.page===name));
+  if(name==='dashboard') renderDashboard();
+  if(name==='attendance') renderAttendancePage();
+  if(name==='timetable') renderTimetablePage();
+  if(name==='students') renderStudentsPage();
+  if(name==='subjects') renderSubjectsPage();
+}
+
+/* ---------------- INIT UI (once, after login) ---------------- */
+let selectedColor = COLORS[0];
+function initUI(){
+  const sw = document.getElementById('sub-swatches');
+  sw.innerHTML = COLORS.map(c=>`<div class="swatch" style="background:${c}" data-c="${c}" onclick="pickColor('${c}', this)"></div>`).join('');
+  sw.firstChild.classList.add('sel');
+  const dateInput = document.getElementById('attn-date');
+  dateInput.value = new Date().toISOString().slice(0,10);
+
+  const slotSel = document.getElementById('tt-slot');
+  slotSel.innerHTML = SLOTS.filter(s=>!s.isBreak).map(s=>`<option value="${s.id}">${s.label}</option>`).join('');
+}
+function pickColor(c, el){
+  selectedColor = c;
+  document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+/* ---------------- SUBJECTS ---------------- */
+function addSubject(){
+  const name = document.getElementById('sub-name').value.trim();
+  const teacher = document.getElementById('sub-teacher').value.trim();
+  if(!name || !teacher){ toast('Enter subject name and teacher.', true); return; }
+  db.subjects.push({ id:uid(), name, teacher, color:selectedColor });
+  saveDB();
+  document.getElementById('sub-name').value='';
+  document.getElementById('sub-teacher').value='';
+  toast('Subject added.');
+  renderSubjectsPage();
+}
+function deleteSubject(id){
+  db.subjects = db.subjects.filter(s=>s.id!==id);
+  db.timetable = db.timetable.filter(t=>t.subjectId!==id);
+  saveDB();
+  renderSubjectsPage();
+}
+function renderSubjectsPage(){
+  const tbody = document.getElementById('sub-table');
+  const empty = document.getElementById('sub-empty');
+  if(db.subjects.length===0){ tbody.innerHTML=''; empty.classList.remove('hidden'); }
+  else{
+    empty.classList.add('hidden');
+    tbody.innerHTML = db.subjects.map(s=>`
+      <tr>
+        <td><span class="subject-dot" style="background:${s.color}; display:inline-block;"></span></td>
+        <td>${escapeHtml(s.name)}</td>
+        <td>${escapeHtml(s.teacher)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteSubject('${s.id}')">Remove</button></td>
+      </tr>`).join('');
+  }
+  fillSubjectDropdown();
+  fillTeacherDropdown();
+}
+function fillSubjectDropdown(){
+  const sel = document.getElementById('tt-subject');
+  sel.innerHTML = db.subjects.length
+    ? db.subjects.map(s=>`<option value="${s.id}">${escapeHtml(s.name)} — ${escapeHtml(s.teacher)}</option>`).join('')
+    : `<option value="">Add a subject first</option>`;
+}
+function fillTeacherDropdown(){
+  const sel = document.getElementById('ff-teacher');
+  const teachers = [...new Set(db.subjects.map(s=>s.teacher))];
+  sel.innerHTML = teachers.length
+    ? teachers.map(t=>`<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('')
+    : `<option value="">No teachers yet</option>`;
+}
+
+/* ---------------- STUDENTS ---------------- */
+function addStudent(){
+  const name = document.getElementById('stu-name').value.trim();
+  const roll = document.getElementById('stu-roll').value.trim();
+  if(!name || !roll){ toast('Enter name and roll number.', true); return; }
+  db.students.push({ id:uid(), name, roll });
+  saveDB();
+  document.getElementById('stu-name').value='';
+  document.getElementById('stu-roll').value='';
+  toast('Student added.');
+  renderStudentsPage();
+}
+function deleteStudent(id){
+  db.students = db.students.filter(s=>s.id!==id);
+  db.attendance.forEach(a=> delete a.records[id]);
+  saveDB();
+  renderStudentsPage();
+}
+function studentAttendancePct(id){
+  let present=0, total=0;
+  db.attendance.forEach(a=>{
+    if(a.records[id] !== undefined){ total++; if(a.records[id]==='present') present++; }
+  });
+  return total===0 ? null : Math.round((present/total)*100);
+}
+function renderStudentsPage(){
+  const tbody = document.getElementById('stu-table');
+  const empty = document.getElementById('stu-empty');
+  document.getElementById('stu-count').textContent = db.students.length;
+  if(db.students.length===0){ tbody.innerHTML=''; empty.classList.remove('hidden'); }
+  else{
+    empty.classList.add('hidden');
+    tbody.innerHTML = db.students.slice().sort((a,b)=>a.roll.localeCompare(b.roll,undefined,{numeric:true})).map(s=>{
+      const pct = studentAttendancePct(s.id);
+      const pctLabel = pct===null ? '—' : pct+'%';
+      const barColor = pct===null ? 'var(--line)' : (pct<75 ? 'var(--danger)' : 'var(--accent)');
+      return `<tr>
+        <td>${escapeHtml(s.roll)}</td>
+        <td>${escapeHtml(s.name)}</td>
+        <td>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="attn-bar"><i style="width:${pct||0}%; background:${barColor};"></i></div>
+            <span style="font-size:12.5px; color:var(--ink-soft);">${pctLabel}</span>
+          </div>
+        </td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')">Remove</button></td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+/* ---------------- TIMETABLE ---------------- */
+function slotLabel(id){ const s=SLOTS.find(x=>x.id===id); return s?s.label:id; }
+
+function findConflict(day, slotId, subjectId, excludeId){
+  const subj = db.subjects.find(s=>s.id===subjectId);
+  if(!subj) return null;
+  return db.timetable.find(t=>{
+    if(t.id===excludeId) return false;
+    if(t.day!==day || t.slotId!==slotId) return false;
+    const other = db.subjects.find(s=>s.id===t.subjectId);
+    if(!other) return false;
+    return other.teacher === subj.teacher || t.room.trim().toLowerCase() === document.getElementById('tt-room').value.trim().toLowerCase();
+  });
+}
+
+function addTimetableEntry(){
+  const subjectId = document.getElementById('tt-subject').value;
+  const day = document.getElementById('tt-day').value;
+  const slotId = document.getElementById('tt-slot').value;
+  const room = document.getElementById('tt-room').value.trim();
+  const warnEl = document.getElementById('tt-conflict');
+  warnEl.classList.add('hidden');
+
+  if(!subjectId){ toast('Add a subject first.', true); return; }
+  if(!room){ toast('Enter a room.', true); return; }
+
+  const conflict = findConflict(day, slotId, subjectId, null);
+  if(conflict){
+    const cs = db.subjects.find(s=>s.id===conflict.subjectId);
+    warnEl.textContent = `Conflict: ${cs.teacher} or room "${conflict.room}" is already booked for "${cs.name}" on ${day} at ${slotLabel(slotId)}.`;
+    warnEl.classList.remove('hidden');
+    toast('Scheduling conflict detected.', true);
+    return;
+  }
+
+  db.timetable.push({ id:uid(), subjectId, day, slotId, room });
+  saveDB();
+  document.getElementById('tt-room').value='';
+  toast('Period added to timetable.');
+  renderTimetablePage();
+}
+function deleteTimetableEntry(id){
+  db.timetable = db.timetable.filter(t=>t.id!==id);
+  saveDB();
+  renderTimetablePage();
+}
+function highlightFreeSlots(){
+  document.querySelectorAll('.tt-cell').forEach(c=>c.classList.remove('free-hl'));
+  const teacher = document.getElementById('ff-teacher').value;
+  if(!teacher) return;
+  DAYS.forEach(day=>{
+    SLOTS.filter(s=>!s.isBreak).forEach(slot=>{
+      const busy = db.timetable.some(t=>{
+        const subj = db.subjects.find(s=>s.id===t.subjectId);
+        return t.day===day && t.slotId===slot.id && subj && subj.teacher===teacher;
+      });
+      if(!busy){
+        const cell = document.querySelector(`.tt-cell[data-day="${day}"][data-slot="${slot.id}"]`);
+        if(cell) cell.classList.add('free-hl');
+      }
+    });
+  });
+}
+function renderTimetablePage(){
+  fillSubjectDropdown();
+  fillTeacherDropdown();
+  const grid = document.getElementById('tt-grid');
+  let html = '<tr><th style="width:110px;">Time</th>' + DAYS.map(d=>`<th>${d}</th>`).join('') + '</tr>';
+  SLOTS.forEach(slot=>{
+    if(slot.isBreak){
+      html += `<tr><td class="tt-time">${slot.label}</td><td colspan="${DAYS.length}" style="text-align:center; font-size:11.5px; color:var(--ink-soft); background:#FAF9F5;">Break</td></tr>`;
+      return;
+    }
+    html += `<tr><td class="tt-time">${slot.label}</td>`;
+    DAYS.forEach(day=>{
+      const entry = db.timetable.find(t=>t.day===day && t.slotId===slot.id);
+      if(entry){
+        const subj = db.subjects.find(s=>s.id===entry.subjectId) || {name:'—',teacher:'',color:'#888'};
+        html += `<td class="tt-cell" data-day="${day}" data-slot="${slot.id}">
+          <div class="tt-block" style="background:${subj.color};">
+            <button class="del" onclick="deleteTimetableEntry('${entry.id}')" title="Remove">✕</button>
+            <b>${escapeHtml(subj.name)}</b>
+            <span>${escapeHtml(subj.teacher)}</span>
+            <span class="rm">${escapeHtml(entry.room)}</span>
+          </div>
+        </td>`;
+      } else {
+        html += `<td class="tt-cell" data-day="${day}" data-slot="${slot.id}"></td>`;
+      }
+    });
+    html += '</tr>';
+  });
+  grid.innerHTML = html;
+  highlightFreeSlots();
+}
+
+/* ---------------- ATTENDANCE ---------------- */
+function todayName(dateStr){
+  const d = new Date(dateStr + 'T00:00:00');
+  const idx = d.getDay(); // 0=Sun
+  const map = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  return map[idx];
+}
+function periodsForDay(day){
+  return db.timetable.filter(t=>t.day===day);
+}
+function renderAttendancePage(){
+  renderAttendancePeriods();
+  renderAttendanceHistory();
+}
+function renderAttendancePeriods(){
+  const date = document.getElementById('attn-date').value;
+  const day = todayName(date);
+  const sel = document.getElementById('attn-period');
+  const periods = periodsForDay(day);
+  document.getElementById('attn-meta').textContent = periods.length
+    ? `${day} — ${periods.length} period(s) scheduled.`
+    : `${day} — no classes scheduled. Add periods in Timetable first.`;
+  sel.innerHTML = periods.length
+    ? periods.map(p=>{
+        const subj = db.subjects.find(s=>s.id===p.subjectId);
+        return `<option value="${p.id}">${slotLabel(p.slotId)} · ${escapeHtml(subj?subj.name:'—')}</option>`;
+      }).join('')
+    : `<option value="">No periods this day</option>`;
+  renderRoster();
+}
+function renderRoster(){
+  const container = document.getElementById('roster-list');
+  const date = document.getElementById('attn-date').value;
+  const periodId = document.getElementById('attn-period').value;
+  if(!periodId || db.students.length===0){
+    container.innerHTML = `<div class="empty">${db.students.length===0 ? 'Add students first.' : 'No period selected.'}</div>`;
+    return;
+  }
+  const existing = db.attendance.find(a=>a.date===date && a.periodId===periodId);
+  container.innerHTML = db.students.slice().sort((a,b)=>a.roll.localeCompare(b.roll,undefined,{numeric:true})).map(s=>{
+    const mark = existing ? existing.records[s.id] : null;
+    return `<div class="roster-row" data-sid="${s.id}">
+      <span>${escapeHtml(s.roll)} · ${escapeHtml(s.name)}</span>
+      <div class="mark-btns">
+        <button type="button" class="mark-btn present ${mark==='present'?'sel':''}" onclick="setMark('${s.id}','present',this)">Present</button>
+        <button type="button" class="mark-btn absent ${mark==='absent'?'sel':''}" onclick="setMark('${s.id}','absent',this)">Absent</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function setMark(sid, val, btn){
+  const row = btn.closest('.roster-row');
+  row.querySelectorAll('.mark-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  row.dataset.mark = val;
+}
+function saveAttendance(){
+  const date = document.getElementById('attn-date').value;
+  const periodId = document.getElementById('attn-period').value;
+  if(!periodId){ toast('Select a period first.', true); return; }
+  const rows = document.querySelectorAll('#roster-list .roster-row');
+  if(rows.length===0){ toast('No students to mark.', true); return; }
+  const records = {};
+  let unmarked = 0;
+  rows.forEach(r=>{
+    const mark = r.dataset.mark || (r.querySelector('.mark-btn.sel')?.classList.contains('present') ? 'present' : r.querySelector('.mark-btn.sel')?.classList.contains('absent') ? 'absent' : null);
+    if(mark) records[r.dataset.sid] = mark; else unmarked++;
+  });
+  if(unmarked>0){ toast(`${unmarked} student(s) not marked yet.`, true); return; }
+
+  const day = todayName(date);
+  const existingIdx = db.attendance.findIndex(a=>a.date===date && a.periodId===periodId);
+  const entry = { id: existingIdx>-1?db.attendance[existingIdx].id:uid(), date, day, periodId, records };
+  if(existingIdx>-1) db.attendance[existingIdx] = entry; else db.attendance.push(entry);
+  saveDB();
+  toast('Attendance saved.');
+  renderAttendanceHistory();
+  renderStudentsPage();
+}
+function deleteAttendance(id){
+  db.attendance = db.attendance.filter(a=>a.id!==id);
+  saveDB();
+  renderAttendanceHistory();
+}
+function renderAttendanceHistory(){
+  const tbody = document.getElementById('attn-history');
+  const empty = document.getElementById('attn-history-empty');
+  if(db.attendance.length===0){ tbody.innerHTML=''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  const rows = db.attendance.slice().sort((a,b)=> b.date.localeCompare(a.date));
+  tbody.innerHTML = rows.map(a=>{
+    const period = db.timetable.find(t=>t.id===a.periodId);
+    const subj = period ? db.subjects.find(s=>s.id===period.subjectId) : null;
+    const vals = Object.values(a.records);
+    const present = vals.filter(v=>v==='present').length;
+    const absent = vals.filter(v=>v==='absent').length;
+    const pct = vals.length ? Math.round((present/vals.length)*100) : 0;
+    return `<tr>
+      <td>${a.date}</td><td>${a.day}</td>
+      <td>${subj ? escapeHtml(subj.name) : '—'}</td>
+      <td>${present}</td><td>${absent}</td>
+      <td><span class="pill ${pct<75?'pill-bad':'pill-ok'}">${pct}%</span></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteAttendance('${a.id}')">Delete</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ---------------- DASHBOARD ---------------- */
+function renderDashboard(){
+  const now = new Date();
+  document.getElementById('dash-date').textContent = now.toLocaleDateString(undefined, { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  document.getElementById('st-students').textContent = db.students.length;
+  document.getElementById('st-subjects').textContent = db.subjects.length;
+
+  const todayDay = DAYS.includes(now.toLocaleDateString(undefined,{weekday:'long'})) ? now.toLocaleDateString(undefined,{weekday:'long'}) : 'Monday';
+  const todays = periodsForDay(todayDay).slice().sort((a,b)=> SLOTS.findIndex(s=>s.id===a.slotId) - SLOTS.findIndex(s=>s.id===b.slotId));
+  document.getElementById('st-today').textContent = todays.length;
+  document.getElementById('st-today-lbl').textContent = todayDay;
+
+  const todayList = document.getElementById('today-list');
+  todayList.innerHTML = todays.length ? todays.map(p=>{
+    const subj = db.subjects.find(s=>s.id===p.subjectId);
+    return `<div class="today-item">
+      <span class="time-chip">${slotLabel(p.slotId)}</span>
+      <span class="subject-dot" style="background:${subj?subj.color:'#888'};"></span>
+      <div><b style="font-size:13.5px;">${subj?escapeHtml(subj.name):'—'}</b><br>
+      <span style="font-size:12px; color:var(--ink-soft);">${subj?escapeHtml(subj.teacher):''} · ${escapeHtml(p.room)}</span></div>
+    </div>`;
+  }).join('') : `<div class="empty">No classes scheduled for ${todayDay}.</div>`;
+
+  // overall attendance avg
+  let totalMarks=0, presentMarks=0;
+  db.attendance.forEach(a=> Object.values(a.records).forEach(v=>{ totalMarks++; if(v==='present') presentMarks++; }));
+  document.getElementById('st-attn').textContent = totalMarks ? Math.round((presentMarks/totalMarks)*100)+'%' : '—';
+
+  const lowList = document.getElementById('low-attn-list');
+  const low = db.students.map(s=>({s, pct:studentAttendancePct(s.id)})).filter(x=>x.pct!==null && x.pct<75).sort((a,b)=>a.pct-b.pct);
+  lowList.innerHTML = low.length ? low.map(x=>`
+    <div class="today-item">
+      <div style="flex:1;"><b style="font-size:13.5px;">${escapeHtml(x.s.name)}</b><br>
+      <span style="font-size:12px; color:var(--ink-soft);">Roll ${escapeHtml(x.s.roll)}</span></div>
+      <span class="pill pill-bad">${x.pct}%</span>
+    </div>`).join('') : `<div class="empty">Nobody is below 75% — nice.</div>`;
+}
+
+/* ---------------- helpers ---------------- */
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ---------------- boot ---------------- */
+(function boot(){
+  if(db.account){
+    // stay on login page until user signs in explicitly
+    showLogin();
+  } else {
+    showSignup();
+  }
+})();
+</script>
+</body>
+</html>
